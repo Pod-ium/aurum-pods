@@ -7,7 +7,8 @@
 #   <pod>-test.uf2 from the `test` release on the Releases page.
 # Like release.yml, but it never touches a v* release: the `test` tag is only
 # a container for the test files. The libraries come from hydrogenium-pods at
-# PICOPODS_REF (a branch named like this one wins when it exists, as in ci.yml).
+# the `picopods_ref` input when given; when it is empty, at PICOPODS_REF (a
+# branch named like this one wins when it exists, as in ci.yml).
 name: Pod test build
 
 on:
@@ -15,6 +16,10 @@ on:
     inputs:
       ref:
         description: "Branch, tag or SHA to build (empty = the branch the workflow runs from)"
+        required: false
+        default: ""
+      picopods_ref:
+        description: "hydrogenium-pods ref (branch, tag or SHA) to build the libraries from (empty = default: a branch named like the one running wins when it exists, else the PICOPODS_REF repository variable / main)"
         required: false
         default: ""
       board:
@@ -48,7 +53,12 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
       - name: hydrogenium-pods ref
         id: picopods
-        run: echo "ref=$(tools/ci_ref.sh Pod-ium/hydrogenium-pods "$PICOPODS_REF")" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ -n "${{ inputs.picopods_ref }}" ]; then
+            echo "ref=${{ inputs.picopods_ref }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$(tools/ci_ref.sh Pod-ium/hydrogenium-pods "$PICOPODS_REF")" >> "$GITHUB_OUTPUT"
+          fi
       - name: PicoPods libraries (hydrogenium-pods)
         uses: actions/checkout@v4
         with:
